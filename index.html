@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Event Registration</title>
+  <style>
+    /* Colors */
+    :root {
+      --background: #0F0D0E;
+      --text: #F9F4DA;
+      --amber: #FCBA28;
+      --green: #0BA95B; /* valid */
+      --pink: #F38BA3;  /* errors */
+    }
+
+    /* Reset */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    /* Page layout (phones first) */
+    body {
+      padding: 2rem 1rem;
+      background-color: var(--background);
+      color: var(--text);
+      color-scheme: dark;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+    }
+
+    main {
+      max-width: 40rem;
+      margin: 0 auto;
+    }
+
+    h1 {
+      margin-bottom: 0.5rem;
+      color: var(--amber);
+      font-size: 2rem;
+      line-height: 1.2;
+    }
+
+    .hint {
+      margin-bottom: 2rem;
+    }
+
+    /* Form */
+    form {
+      display: grid;
+      gap: 1.25rem;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 0.5rem;
+      font-weight: 600;
+    }
+
+    input,
+    textarea {
+      display: block;
+      width: 100%;
+      min-height: 3.25rem;
+      padding: 0.75rem 1rem;
+      border: 2px solid var(--text);
+      border-radius: 0.5rem;
+      background-color: var(--background);
+      color: var(--text);
+      font: inherit;
+    }
+
+    textarea {
+      resize: vertical;
+    }
+
+    input:focus-visible,
+    textarea:focus-visible,
+    button:focus-visible {
+      outline: 3px solid var(--amber);
+      outline-offset: 2px;
+    }
+
+    /* Valid and invalid states */
+    .valid input,
+    .valid textarea {
+      border-color: var(--green);
+    }
+
+    .invalid input {
+      border-color: var(--pink);
+    }
+
+    .error {
+      margin-top: 0.5rem;
+      color: var(--pink);
+    }
+
+    .error:empty {
+      display: none;
+    }
+
+    button {
+      padding: 1rem;
+      border: 0;
+      border-radius: 0.5rem;
+      background-color: var(--amber);
+      color: var(--background);
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: var(--text);
+    }
+
+    /* Confirmation card */
+    #confirmation {
+      margin-top: 2rem;
+      padding: 1.5rem;
+      border: 2px solid var(--green);
+      border-radius: 0.75rem;
+    }
+
+    #confirmation:focus {
+      outline: none;
+    }
+
+    #confirmation h2 {
+      margin-bottom: 1rem;
+      color: var(--amber);
+      line-height: 1.2;
+    }
+
+    #confirmation dt {
+      color: var(--amber);
+      font-weight: 600;
+    }
+
+    #confirmation dd {
+      margin-bottom: 0.75rem;
+      overflow-wrap: anywhere;
+      white-space: pre-line; /* keeps line breaks people type */
+    }
+
+    /* Saved registrations */
+    #saved {
+      margin-top: 3rem;
+    }
+
+    #saved h2 {
+      margin-bottom: 1rem;
+      color: var(--amber);
+      line-height: 1.2;
+    }
+
+    #empty-message {
+      opacity: 0.7; /* muted */
+    }
+
+    #registration-list {
+      display: grid;
+      gap: 1rem;
+      list-style: none;
+    }
+
+    #registration-list li {
+      padding: 1rem;
+      border: 1px solid var(--amber);
+      border-radius: 0.5rem;
+      overflow-wrap: anywhere;
+    }
+
+    #registration-list h3 {
+      line-height: 1.4;
+    }
+
+    #registration-list button {
+      margin-top: 0.75rem;
+      padding: 0.5rem 1rem;
+      border: 2px solid var(--pink);
+      background-color: transparent;
+      color: var(--pink);
+    }
+
+    #registration-list button:hover {
+      background-color: var(--pink);
+      color: var(--background);
+    }
+
+    /* Tablets and desktops: date and guests side by side */
+    @media (min-width: 768px) {
+      body {
+        padding: 4rem 1.5rem;
+      }
+
+      form {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .wide,
+      button {
+        grid-column: 1 / -1;
+      }
+
+      #confirmation dl {
+        display: grid;
+        grid-template-columns: 12rem 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Event Registration</h1>
+    <p class="hint">Fields marked * are required.</p>
+
+    <form id="registration-form" novalidate>
+      <div class="wide">
+        <label for="full-name">Full name *</label>
+        <input type="text" id="full-name" name="fullName" autocomplete="name" aria-required="true" aria-describedby="full-name-error">
+        <p class="error" id="full-name-error"></p>
+      </div>
+
+      <div class="wide">
+        <label for="email">Email *</label>
+        <input type="email" id="email" name="email" autocomplete="email" aria-required="true" aria-describedby="email-error">
+        <p class="error" id="email-error"></p>
+      </div>
+
+      <div>
+        <label for="event-date">Event date *</label>
+        <input type="date" id="event-date" name="eventDate" aria-required="true" aria-describedby="event-date-error">
+        <p class="error" id="event-date-error"></p>
+      </div>
+
+      <div>
+        <label for="guests">Number of guests (1-10) *</label>
+        <input type="number" id="guests" name="guests" min="1" max="10" step="1" inputmode="numeric" aria-required="true" aria-describedby="guests-error">
+        <p class="error" id="guests-error"></p>
+      </div>
+
+      <div class="wide">
+        <label for="dietary">Dietary restrictions (optional)</label>
+        <textarea id="dietary" name="dietary" rows="3"></textarea>
+      </div>
+
+      <button type="submit">Register</button>
+    </form>
+
+    <section id="confirmation" tabindex="-1" aria-labelledby="confirmation-title" hidden>
+      <h2 id="confirmation-title">You're registered!</h2>
+      <dl>
+        <dt>Full name</dt>
+        <dd id="show-name"></dd>
+        <dt>Email</dt>
+        <dd id="show-email"></dd>
+        <dt>Event date</dt>
+        <dd id="show-date"></dd>
+        <dt>Guests</dt>
+        <dd id="show-guests"></dd>
+        <dt>Dietary restrictions</dt>
+        <dd id="show-dietary"></dd>
+      </dl>
+    </section>
+
+    <section id="saved" aria-labelledby="saved-title">
+      <h2 id="saved-title">Saved Registrations</h2>
+      <p id="empty-message">No registrations yet</p>
+      <ul id="registration-list"></ul>
+    </section>
+  </main>
+
+  <script>
+    // SELECT: find the parts of the page we need
+    const form = document.querySelector("#registration-form");
+    const nameInput = document.querySelector("#full-name");
+    const emailInput = document.querySelector("#email");
+    const dateInput = document.querySelector("#event-date");
+    const guestsInput = document.querySelector("#guests");
+    const dietaryInput = document.querySelector("#dietary");
+    const confirmation = document.querySelector("#confirmation");
+    const registrationList = document.querySelector("#registration-list");
+    const emptyMessage = document.querySelector("#empty-message");
+
+    // VALIDATION RULES
+    // Each one returns an error message, or "" if the value is fine
+
+    function checkName(value) {
+      if (value === "") return "Please enter your full name.";
+      if (value.length < 2) return "Your name needs at least 2 characters.";
+      return "";
+    }
+
+    function checkEmail(value) {
+      if (value === "") return "Please enter your email.";
+      // something @ something . something, with no spaces
+      const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailPattern.test(value)) return "Enter a valid email, like name@example.com.";
+      return "";
+    }
+
+    function checkDate(value) {
+      if (value === "") return "Please choose an event date.";
+      if (value < today()) return "Choose today or a future date.";
+      return "";
+    }
+
+    function checkGuests(value) {
+      if (value === "") return "Please enter the number of guests.";
+      const guests = Number(value);
+      if (!Number.isInteger(guests)) return "Enter a whole number of guests.";
+      if (guests < 1 || guests > 10) return "Guests must be between 1 and 10.";
+      return "";
+    }
+
+    // Matches each required field with its rule
+    const fields = [
+      { input: nameInput, check: checkName },
+      { input: emailInput, check: checkEmail },
+      { input: dateInput, check: checkDate },
+      { input: guestsInput, check: checkGuests }
+    ];
+
+    // LISTEN: when someone clicks Register or presses Enter
+    form.addEventListener("submit", (e) => {
+      e.preventDefault(); // stop the page from reloading
+
+      // Check every field, so all the errors show at once
+      const invalidFields = fields.filter((field) => !validateField(field));
+
+      if (invalidFields.length > 0) {
+        confirmation.hidden = true;
+        invalidFields[0].input.focus(); // go to the first problem
+        return;
+      }
+
+      addRegistration();
+      showConfirmation();
+      form.reset();
+      clearStates();
+    });
+
+    // LISTEN: once a field has been checked, recheck it as the user types
+    fields.forEach((field) => {
+      field.input.addEventListener("input", () => {
+        if (field.input.hasAttribute("aria-invalid")) validateField(field);
+      });
+    });
+
+    // UPDATE: show whether one field is valid. Returns true or false
+    function validateField(field) {
+      const message = field.check(field.input.value.trim());
+      const isValid = message === "";
+      const box = field.input.parentElement;
+
+      box.classList.toggle("valid", isValid);
+      box.classList.toggle("invalid", !isValid);
+      box.querySelector(".error").textContent = message;
+      field.input.setAttribute("aria-invalid", String(!isValid));
+
+      return isValid;
+    }
+
+    // UPDATE: fill in the confirmation card and show it
+    function showConfirmation() {
+      document.querySelector("#show-name").textContent = nameInput.value.trim();
+      document.querySelector("#show-email").textContent = emailInput.value.trim();
+      document.querySelector("#show-date").textContent = formatDate(dateInput.value);
+      document.querySelector("#show-guests").textContent = Number(guestsInput.value);
+      document.querySelector("#show-dietary").textContent = dietaryInput.value.trim() || "None";
+
+      confirmation.hidden = false;
+      confirmation.focus(); // scrolls to the card and tells screen readers
+    }
+
+    // Back to neutral borders after a successful registration
+    function clearStates() {
+      fields.forEach((field) => {
+        field.input.parentElement.classList.remove("valid", "invalid");
+        field.input.removeAttribute("aria-invalid");
+      });
+    }
+
+    // STORAGE: localStorage only holds text, so JSON turns the array
+    // into text when saving, and back into an array when reading
+
+    function loadRegistrations() {
+      try {
+        const saved = JSON.parse(localStorage.getItem("registrations"));
+        return Array.isArray(saved) ? saved : []; // nothing saved yet
+      } catch {
+        return []; // the saved text was damaged, so start fresh
+      }
+    }
+
+    function saveRegistrations(registrations) {
+      localStorage.setItem("registrations", JSON.stringify(registrations));
+    }
+
+    function addRegistration() {
+      const registrations = loadRegistrations();
+      registrations.push({
+        id: Date.now(), // the time in milliseconds, so each id is different
+        name: nameInput.value.trim(),
+        email: emailInput.value.trim(),
+        date: dateInput.value,
+        guests: Number(guestsInput.value),
+        dietary: dietaryInput.value.trim()
+      });
+      saveRegistrations(registrations);
+      renderRegistrations();
+    }
+
+    function deleteRegistration(id) {
+      // Keep every registration except this one
+      const remaining = loadRegistrations().filter((entry) => entry.id !== id);
+      saveRegistrations(remaining);
+      renderRegistrations();
+    }
+
+    // RENDER: clear the list, then redraw it from localStorage
+    function renderRegistrations() {
+      const registrations = loadRegistrations();
+      emptyMessage.hidden = registrations.length > 0;
+      registrationList.textContent = "";
+
+      registrations.forEach((entry) => {
+        const item = document.createElement("li");
+
+        const name = document.createElement("h3");
+        name.textContent = entry.name;
+
+        const email = document.createElement("p");
+        email.textContent = entry.email;
+
+        const date = document.createElement("p");
+        date.textContent = formatDate(entry.date);
+
+        const guests = document.createElement("p");
+        guests.textContent = `Guests: ${entry.guests}`;
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.textContent = "Delete";
+        deleteButton.setAttribute("aria-label", `Delete registration for ${entry.name}`);
+        deleteButton.addEventListener("click", () => deleteRegistration(entry.id));
+
+        item.append(name, email, date, guests, deleteButton);
+        registrationList.append(item);
+      });
+    }
+
+    // Today's date as "2026-12-26", the same format the date picker uses
+    function today() {
+      const now = new Date();
+      const month = String(now.getMonth() + 1).padStart(2, "0");
+      const day = String(now.getDate()).padStart(2, "0");
+      return `${now.getFullYear()}-${month}-${day}`;
+    }
+
+    // Turns "2026-12-31" into "Thursday, December 31, 2026"
+    function formatDate(value) {
+      return new Date(`${value}T00:00`).toLocaleDateString("en-US", {
+        weekday: "long",
+        year: "numeric",
+        month: "long",
+        day: "numeric"
+      });
+    }
+
+    renderRegistrations(); // show saved registrations when the page loads
+  </script>
+</body>
+</html>
